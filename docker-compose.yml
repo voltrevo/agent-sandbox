@@ -3,9 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.gateway
-    container_name: sandbox-gateway
+    container_name: sandbox-gateway-${CHANNEL:-default}
     volumes:
-      - ./allowed_domains.txt:/etc/squid/allowed_domains.txt:ro
+      - ./local/channels/${CHANNEL:-default}/squid.conf:/etc/squid/squid.conf:ro
+      - ./local/channels/${CHANNEL:-default}/allowed_domains.txt:/etc/squid/allowed_domains.txt:ro
     networks:
       sandbox-net:
       gateway-egress:

@@ -36,14 +36,18 @@ local/channels/<ch>/
 
 ## Channels
 
-Each channel is an isolated agent instance with its own mounts. Channels share
-a single gateway per compose project.
+Each channel is an isolated agent instance with its own gateway, mounts, and
+egress policy. Each gets a separate compose project via `-p sandbox-<name>`.
 
 ```sh
-./channel.sh <name> up      # create dirs + start containers
-./channel.sh <name> exec    # interactive shell (claude user)
-./channel.sh <name> down    # stop and remove containers
-./channel.sh <name> logs    # tail agent logs
+./channel.sh <name> up                  # create dirs + start containers
+./channel.sh <name> exec                # interactive shell (claude user)
+./channel.sh <name> down                # stop and remove containers
+./channel.sh <name> logs                # tail agent logs
+./channel.sh <name> allow .example.com  # add domain to allowlist (live)
+./channel.sh <name> deny .example.com   # remove domain from allowlist (live)
+./channel.sh <name> domains             # list allowed domains
+./channel.sh <name> refresh             # restart gateway after manual config edits
 ```
 
 Runtime state lives under `local/channels/<name>/`:
@@ -51,20 +55,23 @@ Runtime state lives under `local/channels/<name>/`:
   (read-only mount, agent cannot modify)
 - `agent-home/` — the agent's `/home/claude`; persists across restarts; host
   can read everything the agent writes
+- `squid.conf` — proxy config for this channel (seeded from top-level default)
+- `allowed_domains.txt` — domain allowlist for this channel (seeded from
+  top-level default)
 
-Multiple channels can run simultaneously (each gets a separate compose project
-via `-p sandbox-<name>`).
+Multiple channels can run simultaneously.
 
-## Proxy allowlist
+## Egress filtering
 
-Edit `allowed_domains.txt` to add or remove allowed destinations. The file is
-bind-mounted into the gateway container. After editing, reload squid:
+Each channel gets its own `squid.conf` and `allowed_domains.txt` under
+`local/channels/<name>/`, seeded from the top-level defaults on first `up`.
 
-```sh
-docker exec sandbox-gateway squid -k reconfigure
-```
+For quick changes use `allow`/`deny` subcommands. For bulk edits, modify
+`local/channels/<name>/allowed_domains.txt` directly and run `refresh`.
+`allow` reloads squid in-place; `deny` and `refresh` restart the gateway
+container to ensure existing HTTPS tunnels are dropped.
 
-Current allowlist covers: Anthropic/Claude API, GitHub, npm, PyPI, apt repos,
+Default allowlist covers: Anthropic/Claude API, GitHub, npm, PyPI, apt repos,
 NodeSource, GitHub CLI.
 
 ## Agent image contents
@@ -93,9 +100,9 @@ Authentication for Claude Code is handled interactively inside the container
 | `docker-compose.yml`   | Two services (gateway, agent), two networks        |
 | `Dockerfile.agent`     | Ubuntu + Node + Claude Code + dev tools            |
 | `Dockerfile.gateway`   | Ubuntu + Squid                                     |
-| `squid.conf`           | Proxy config: port ACLs, domain allowlist, no cache|
-| `allowed_domains.txt`  | Editable domain allowlist (bind-mounted into gateway)|
+| `squid.conf`           | Default proxy config (seeded into new channels)    |
+| `allowed_domains.txt`  | Default domain allowlist (seeded into new channels) |
 | `entrypoint-agent.sh`  | Proxy env, SSH setup, volume ownership             |
 | `entrypoint-gateway.sh`| Squid init, log tailing, signal handling           |
-| `channel.sh`           | CLI wrapper: up/down/exec/logs per channel         |
+| `channel.sh`           | CLI: up/down/exec/logs/allow/deny/domains/refresh  |
 | `local/`               | Git-ignored; all runtime channel state lives here  |

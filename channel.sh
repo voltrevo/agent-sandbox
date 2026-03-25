@@ -1,20 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: ./channel.sh <channel-name> [up|down|exec|logs]
+# Usage: ./channel.sh <channel-name> <action> [args]
 # Examples:
-#   ./channel.sh research up      # start channel "research"
-#   ./channel.sh research exec    # shell into agent
-#   ./channel.sh research down    # stop channel
-#   ./channel.sh research logs    # tail agent logs
+#   ./channel.sh research up                  # start channel
+#   ./channel.sh research exec                # shell into agent
+#   ./channel.sh research down                # stop channel
+#   ./channel.sh research logs                # tail agent logs
+#   ./channel.sh research allow .example.com  # add domain to allowlist
+#   ./channel.sh research deny .example.com   # remove domain from allowlist
+#   ./channel.sh research domains             # list allowed domains
+#   ./channel.sh research refresh             # reload squid after manual edits
 
 CHANNEL="${1:?Usage: $0 <channel> [up|down|exec|logs]}"
 ACTION="${2:-up}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Ensure channel dirs exist
-mkdir -p "$SCRIPT_DIR/local/channels/$CHANNEL/inbox"
-mkdir -p "$SCRIPT_DIR/local/channels/$CHANNEL/agent-home"
+CHANNEL_DIR="$SCRIPT_DIR/local/channels/$CHANNEL"
+mkdir -p "$CHANNEL_DIR/inbox"
+mkdir -p "$CHANNEL_DIR/agent-home"
+
+# Seed squid config from top-level defaults if not already present
+[ -f "$CHANNEL_DIR/squid.conf" ] || cp "$SCRIPT_DIR/squid.conf" "$CHANNEL_DIR/squid.conf"
+[ -f "$CHANNEL_DIR/allowed_domains.txt" ] || cp "$SCRIPT_DIR/allowed_domains.txt" "$CHANNEL_DIR/allowed_domains.txt"
 
 export CHANNEL
 
@@ -38,9 +47,44 @@ case "$ACTION" in
     docker compose -f "$SCRIPT_DIR/docker-compose.yml" \
       -p "sandbox-$CHANNEL" logs -f agent
     ;;
+  allow)
+    DOMAIN="${3:?Usage: $0 $CHANNEL allow <domain>}"
+    if grep -qFx "$DOMAIN" "$CHANNEL_DIR/allowed_domains.txt" 2>/dev/null; then
+      echo "Already allowed: $DOMAIN"
+    else
+      echo "$DOMAIN" >> "$CHANNEL_DIR/allowed_domains.txt"
+      echo "Added: $DOMAIN"
+    fi
+    docker exec "sandbox-gateway-$CHANNEL" squid -k reconfigure 2>/dev/null \
+      && echo "Squid reloaded." \
+      || echo "Warning: gateway not running. Change will apply on next up."
+    ;;
+  deny)
+    DOMAIN="${3:?Usage: $0 $CHANNEL deny <domain>}"
+    if grep -qFx "$DOMAIN" "$CHANNEL_DIR/allowed_domains.txt" 2>/dev/null; then
+      grep -vFx "$DOMAIN" "$CHANNEL_DIR/allowed_domains.txt" > "$CHANNEL_DIR/allowed_domains.txt.tmp"
+      mv "$CHANNEL_DIR/allowed_domains.txt.tmp" "$CHANNEL_DIR/allowed_domains.txt"
+      echo "Removed: $DOMAIN"
+    else
+      echo "Not in allowlist: $DOMAIN"
+    fi
+    # Restart gateway to kill existing CONNECT tunnels (reconfigure won't drop them)
+    docker restart "sandbox-gateway-$CHANNEL" 2>/dev/null \
+      && echo "Gateway restarted." \
+      || echo "Warning: gateway not running. Change will apply on next up."
+    ;;
+  domains)
+    echo "Allowed domains for channel '$CHANNEL':"
+    cat "$CHANNEL_DIR/allowed_domains.txt"
+    ;;
+  refresh)
+    # Restart gateway to pick up config changes and kill existing tunnels
+    docker restart "sandbox-gateway-$CHANNEL"
+    echo "Gateway restarted for channel '$CHANNEL'."
+    ;;
   *)
     echo "Unknown action: $ACTION"
-    echo "Valid actions: up, down, exec, logs"
+    echo "Valid actions: up, down, exec, logs, allow, deny, domains, refresh"
     exit 1
     ;;
 esac
