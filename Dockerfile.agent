@@ -64,7 +64,7 @@ RUN mkdir -p /home/claude/workspaces /home/claude/.claude /inbox \
 COPY entrypoint-agent.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-WORKDIR /home/claude/workspaces
+WORKDIR /home/claude
 EXPOSE 22
 
 ENTRYPOINT ["/entrypoint.sh"]
