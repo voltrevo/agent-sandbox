@@ -8,7 +8,7 @@ allowlist. No other services.
 ## Quick start
 
 ```sh
-cp .env.example .env              # fill in ANTHROPIC_API_KEY (required)
+cp .env.example .env              # optional: configure SSH_AUTHORIZED_KEYS
 ./channel.sh default up           # builds images on first run
 ./channel.sh default exec         # shell into agent as claude user
 ./channel.sh default down         # tear down
@@ -81,8 +81,10 @@ Set in `.env` (loaded by compose automatically):
 
 | Variable               | Required | Purpose                          |
 | ---------------------- | -------- | -------------------------------- |
-| `ANTHROPIC_API_KEY`    | yes      | Claude API access                |
 | `SSH_AUTHORIZED_KEYS`  | no       | Public key(s) for SSH into agent |
+
+Authentication for Claude Code is handled interactively inside the container
+(not via environment variables).
 
 ## Key files
 

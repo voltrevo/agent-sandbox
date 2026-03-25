@@ -44,7 +44,7 @@ RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd \
 RUN useradd -m -s /bin/bash -G sudo claude \
     && echo "claude ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/claude \
     && chmod 440 /etc/sudoers.d/claude \
-    && echo 'Defaults env_keep += "HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy ANTHROPIC_API_KEY"' >> /etc/sudoers.d/claude
+    && echo 'Defaults env_keep += "HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy"' >> /etc/sudoers.d/claude
 
 # SSH server (key-only)
 RUN mkdir -p /run/sshd \

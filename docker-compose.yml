@@ -17,7 +17,6 @@ services:
       dockerfile: Dockerfile.agent
     container_name: sandbox-agent-${CHANNEL:-default}
     environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - SSH_AUTHORIZED_KEYS=${SSH_AUTHORIZED_KEYS:-}
       - HTTP_PROXY=http://gateway:3128
       - HTTPS_PROXY=http://gateway:3128
