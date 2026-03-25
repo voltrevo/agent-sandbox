@@ -1,3 +1,7 @@
+<!-- TEMPLATE: This is the host-side template. It is copied into each channel
+     as agent-home/CLAUDE.md (without this header) on first `channel.sh <name> up`.
+     Edit this file to change defaults for new channels. -->
+
 # Sandbox Agent
 
 You are running inside a sandboxed Docker container. Your operator controls
