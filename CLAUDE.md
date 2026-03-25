@@ -8,7 +8,6 @@ allowlist. No other services.
 ## Quick start
 
 ```sh
-cp .env.example .env              # optional: configure SSH_AUTHORIZED_KEYS
 ./channel.sh default up           # builds images on first run
 ./channel.sh default exec         # shell into agent as claude user
 ./channel.sh default down         # tear down
@@ -84,17 +83,6 @@ ripgrep, fd, bat, jq, curl, tmux, htop. Non-root `claude` user with passwordless
 sudo. SSH server (key-only, configured via `SSH_AUTHORIZED_KEYS` env var).
 
 No Deno, Go, or Rust — install as needed.
-
-## Environment variables
-
-Set in `.env` (loaded by compose automatically):
-
-| Variable               | Required | Purpose                          |
-| ---------------------- | -------- | -------------------------------- |
-| `SSH_AUTHORIZED_KEYS`  | no       | Public key(s) for SSH into agent |
-
-Authentication for Claude Code is handled interactively inside the container
-(not via environment variables).
 
 ## Key files
 
