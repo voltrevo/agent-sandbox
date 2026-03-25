@@ -42,7 +42,7 @@ case "$ACTION" in
       -p "sandbox-$CHANNEL" down
     ;;
   exec)
-    docker exec -it -u claude "sandbox-agent-$CHANNEL" bash
+    docker exec -it -u claude "sandbox-agent-$CHANNEL" sh -lc 'exec "$(getent passwd claude | cut -d: -f7)"'
     ;;
   logs)
     docker compose -f "$SCRIPT_DIR/docker-compose.yml" \
