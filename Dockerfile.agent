@@ -58,13 +58,13 @@ RUN mkdir -p /run/sshd \
 RUN su claude -c 'git config --global user.email "claude@sandbox" && git config --global user.name "claude"'
 
 # Directories
-RUN mkdir -p /home/claude/workspace /home/claude/.claude /inbox \
+RUN mkdir -p /home/claude/workspaces /home/claude/.claude /inbox \
     && chown -R claude:claude /home/claude
 
 COPY entrypoint-agent.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-WORKDIR /home/claude/workspace
+WORKDIR /home/claude/workspaces
 EXPOSE 22
 
 ENTRYPOINT ["/entrypoint.sh"]
