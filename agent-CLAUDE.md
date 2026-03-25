@@ -12,7 +12,7 @@ your internet access and filesystem from the host.
 - **OS**: Ubuntu 24.04
 - **Tools**: Node.js 22, Python 3, git, gh, ripgrep, fd, bat, jq, curl, tmux
 - **User**: `claude` with passwordless sudo
-- **Workdir**: `/home/claude/workspaces`
+- **Workspaces**: `/home/claude/workspaces`
 
 No Deno, Go, or Rust — install via sudo if needed.
 
@@ -35,13 +35,13 @@ them to allow it from the host:
 | Path                      | Purpose                                  |
 | ------------------------- | ---------------------------------------- |
 | `/home/claude/`           | Your home dir (persists across restarts) |
-| `/home/claude/workspaces/`| Working directory                        |
+| `/home/claude/workspaces/`| Contains project working directories     |
 | `/inbox/`                 | Files from the host (read-only)          |
 
-`~/workspaces` follows a convention: each subdirectory is for a particular kind
-of work — usually a clone of a git repo, sometimes the same repo cloned more
-than once, sometimes not a git repo at all. Create a subdirectory per task or
-repo rather than working directly in `~/workspaces`.
+`~/workspaces` follows a convention: each subdirectory is a project — usually a
+clone of a git repo, sometimes the same repo cloned more than once, sometimes
+not a git repo at all. Create a subdirectory per project rather than working
+directly in `~/workspaces`.
 
 `/inbox` is controlled by the operator. Check it when told to look for input
 files. You cannot write to `/inbox`.
