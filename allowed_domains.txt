@@ -1,29 +1,16 @@
-# Claude API
+# Claude API + auth
 .anthropic.com
 .claude.ai
 .claude.com
 
-# GitHub
-.github.com
-.githubusercontent.com
-
 # npm
 .npmjs.org
-.npmjs.com
-registry.npmjs.org
 
 # PyPI
 pypi.org
 files.pythonhosted.org
 
-# apt repositories
+# apt
 .debian.org
 .ubuntu.com
-.launchpad.net
-.cloudfront.net
-
-# Node.js
 deb.nodesource.com
-
-# GitHub CLI
-cli.github.com

@@ -73,8 +73,9 @@ For quick changes use `allow`/`deny` subcommands. For bulk edits, modify
 `allow` reloads squid in-place; `deny` and `refresh` restart the gateway
 container to ensure existing HTTPS tunnels are dropped.
 
-Default allowlist covers: Anthropic/Claude API, GitHub, npm, PyPI, apt repos,
-NodeSource, GitHub CLI.
+Default allowlist covers: Anthropic/Claude API + auth, npm registry, PyPI, and
+apt repos (Ubuntu, Debian, NodeSource). GitHub is not allowed by default — add
+per-channel with `allow` if a package dependency requires it.
 
 ## Agent image contents
 
