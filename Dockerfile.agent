@@ -1,0 +1,71 @@
+FROM ubuntu:24.04
+
+ARG TARGETARCH
+ARG NODE_MAJOR=22
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+
+# System packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    python3 python3-pip python3-venv \
+    git git-lfs \
+    jq curl wget unzip zip \
+    htop tmux vim-tiny less tree file man-db \
+    openssh-server iproute2 \
+    ca-certificates gnupg \
+    ripgrep fd-find bat \
+    sudo locales \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node.js
+RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# GitHub CLI
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
+# Claude Code
+RUN npm install -g @anthropic-ai/claude-code
+
+# Symlinks for Ubuntu-renamed tools
+RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd \
+    && ln -sf /usr/bin/batcat /usr/local/bin/bat
+
+# Sandbox user
+RUN useradd -m -s /bin/bash -G sudo claude \
+    && echo "claude ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/claude \
+    && chmod 440 /etc/sudoers.d/claude \
+    && echo 'Defaults env_keep += "HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy ANTHROPIC_API_KEY"' >> /etc/sudoers.d/claude
+
+# SSH server (key-only)
+RUN mkdir -p /run/sshd \
+    && sed -i 's/#PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config \
+    && sed -i 's/#PubkeyAuthentication yes/PubkeyAuthentication yes/' /etc/ssh/sshd_config \
+    && echo "PermitRootLogin no" >> /etc/ssh/sshd_config \
+    && echo "X11Forwarding no" >> /etc/ssh/sshd_config \
+    && echo "AllowUsers claude" >> /etc/ssh/sshd_config
+
+# Git defaults
+RUN su claude -c 'git config --global user.email "claude@sandbox" && git config --global user.name "claude"'
+
+# Directories
+RUN mkdir -p /home/claude/workspace /home/claude/.claude /inbox \
+    && chown -R claude:claude /home/claude
+
+COPY entrypoint-agent.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+WORKDIR /home/claude/workspace
+EXPOSE 22
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["sleep", "infinity"]

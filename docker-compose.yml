@@ -1,0 +1,45 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: sandbox-gateway
+    volumes:
+      - ./allowed_domains.txt:/etc/squid/allowed_domains.txt:ro
+    networks:
+      sandbox-net:
+      gateway-egress:
+    restart: unless-stopped
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    container_name: sandbox-agent-${CHANNEL:-default}
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - SSH_AUTHORIZED_KEYS=${SSH_AUTHORIZED_KEYS:-}
+      - HTTP_PROXY=http://gateway:3128
+      - HTTPS_PROXY=http://gateway:3128
+      - http_proxy=http://gateway:3128
+      - https_proxy=http://gateway:3128
+      - NO_PROXY=localhost,127.0.0.1
+      - no_proxy=localhost,127.0.0.1
+    volumes:
+      - ./local/channels/${CHANNEL:-default}/agent-home:/home/claude
+      - ./local/channels/${CHANNEL:-default}/inbox:/inbox:ro
+    networks:
+      - sandbox-net
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+networks:
+  sandbox-net:
+    internal: true
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+  gateway-egress:
+    driver: bridge
