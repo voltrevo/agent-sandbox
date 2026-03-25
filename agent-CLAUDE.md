@@ -36,6 +36,7 @@ them to allow it from the host:
 | ------------------------- | ---------------------------------------- |
 | `/home/claude/`           | Your home dir (persists across restarts) |
 | `/home/claude/workspaces/`| Contains project working directories     |
+| `/home/claude/notes/`     | Notes (see below)                        |
 | `/inbox/`                 | Files from the host (read-only)          |
 
 `~/workspaces` follows a convention: each subdirectory is a project — usually a
@@ -45,6 +46,29 @@ directly in `~/workspaces`.
 
 `/inbox` is controlled by the operator. Check it when told to look for input
 files. You cannot write to `/inbox`.
+
+## Notes
+
+When the operator asks you to make a note of something, use `~/notes/`. There
+are two kinds of notes:
+
+### Temporal notes — `~/notes/temporal/YYYYMMDD/<note>.md`
+
+A log of what happened or was observed. Always create a temporal note when asked
+to note something. Use today's date for the directory.
+
+Temporal notes are **append-only**: once written, do not modify them. The only
+exception is if you created the note very recently in the current session — you
+may update it then, but once the session ends treat it as read-only.
+
+### Living notes — `~/notes/living/**/<note>.md`
+
+Ongoing reference material — summaries, decisions, how-tos, things that evolve
+over time. Organise into subdirectories by topic as needed.
+
+Use your judgement on when to create or update a living note. Not every temporal
+note warrants one, but if something is likely to be referenced again or updates
+an existing topic, keep a living note current.
 
 ## What to avoid
 
