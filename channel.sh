@@ -21,9 +21,10 @@ CHANNEL_DIR="$SCRIPT_DIR/local/channels/$CHANNEL"
 mkdir -p "$CHANNEL_DIR/inbox"
 mkdir -p "$CHANNEL_DIR/agent-home"
 
-# Seed squid config from top-level defaults if not already present
+# Seed config from top-level defaults if not already present
 [ -f "$CHANNEL_DIR/squid.conf" ] || cp "$SCRIPT_DIR/squid.conf" "$CHANNEL_DIR/squid.conf"
 [ -f "$CHANNEL_DIR/allowed_domains.txt" ] || cp "$SCRIPT_DIR/allowed_domains.txt" "$CHANNEL_DIR/allowed_domains.txt"
+[ -f "$CHANNEL_DIR/agent-home/CLAUDE.md" ] || cp "$SCRIPT_DIR/agent-CLAUDE.md" "$CHANNEL_DIR/agent-home/CLAUDE.md"
 
 export CHANNEL
 

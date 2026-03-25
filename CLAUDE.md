@@ -58,6 +58,8 @@ Runtime state lives under `local/channels/<name>/`:
 - `squid.conf` — proxy config for this channel (seeded from top-level default)
 - `allowed_domains.txt` — domain allowlist for this channel (seeded from
   top-level default)
+- `agent-home/CLAUDE.md` — instructions for the agent (seeded from
+  `agent-CLAUDE.md`)
 
 Multiple channels can run simultaneously.
 
@@ -102,6 +104,7 @@ Authentication for Claude Code is handled interactively inside the container
 | `Dockerfile.gateway`   | Ubuntu + Squid                                     |
 | `squid.conf`           | Default proxy config (seeded into new channels)    |
 | `allowed_domains.txt`  | Default domain allowlist (seeded into new channels) |
+| `agent-CLAUDE.md`      | Default CLAUDE.md for agents (seeded into new channels) |
 | `entrypoint-agent.sh`  | Proxy env, SSH setup, volume ownership             |
 | `entrypoint-gateway.sh`| Squid init, log tailing, signal handling           |
 | `channel.sh`           | CLI: up/down/exec/logs/allow/deny/domains/refresh  |
