@@ -3,6 +3,9 @@ set -euo pipefail
 
 log() { echo "[gateway] $(date '+%H:%M:%S') $*"; }
 
+# Remove stale PID file from previous run (survives container restart)
+rm -f /run/squid.pid
+
 # Start squid
 log "Initializing Squid..."
 squid -z -N -f /etc/squid/squid.conf 2>&1
