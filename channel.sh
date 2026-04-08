@@ -13,6 +13,10 @@ set -euo pipefail
 #   ./channel.sh research refresh             # reload squid after manual edits
 
 CHANNEL="${1:?Usage: $0 <channel> [up|down|exec|logs]}"
+if ! [[ "$CHANNEL" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+    echo "Channel name must contain only alphanumerics, dots, dashes, underscores"
+    exit 1
+fi
 ACTION="${2:-up}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
