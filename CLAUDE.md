@@ -82,7 +82,7 @@ Ubuntu 24.04 with: Node.js 22, Claude Code, Python 3, build-essential, git, gh,
 ripgrep, fd, bat, jq, curl, tmux, htop. Non-root `claude` user with passwordless
 sudo. SSH server (key-only, configured via `SSH_AUTHORIZED_KEYS` env var).
 
-No Deno, Go, or Rust — install as needed.
+No Go or Rust — install as needed.
 
 ## Key files
 

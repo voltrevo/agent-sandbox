@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-pip python3-venv \
     git git-lfs \
     jq curl wget unzip zip \
-    htop tmux vim-tiny less tree file man-db \
+    htop tmux vim less tree file man-db \
     openssh-server iproute2 \
     ca-certificates gnupg \
     ripgrep fd-find bat \
@@ -32,6 +32,12 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
     | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
     && apt-get update && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
+
+# Bun
+RUN curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
+
+# Deno
+RUN curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh
 
 # Claude Code
 RUN npm install -g @anthropic-ai/claude-code
