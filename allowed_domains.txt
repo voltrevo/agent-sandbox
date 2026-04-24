@@ -10,6 +10,9 @@
 pypi.org
 files.pythonhosted.org
 
+# Telegram
+api.telegram.org
+
 # apt
 .debian.org
 .ubuntu.com

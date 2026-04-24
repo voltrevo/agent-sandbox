@@ -32,24 +32,31 @@ mkdir -p "$CHANNEL_DIR/agent-home"
 
 export CHANNEL
 
+# Build compose file flags (base + optional per-channel override)
+COMPOSE_FILES=(-f "$SCRIPT_DIR/docker-compose.yml")
+OVERRIDE="$CHANNEL_DIR/docker-compose.override.yml"
+if [ -f "$OVERRIDE" ]; then
+  COMPOSE_FILES+=(-f "$OVERRIDE")
+fi
+
 case "$ACTION" in
   up)
-    docker compose -f "$SCRIPT_DIR/docker-compose.yml" \
-      -p "sandbox-$CHANNEL" up -d
+    docker compose "${COMPOSE_FILES[@]}" \
+      -p "sandbox-$CHANNEL" up -d --build
     echo "Channel '$CHANNEL' is up."
     echo "  inbox:      $SCRIPT_DIR/local/channels/$CHANNEL/inbox"
     echo "  agent-home: $SCRIPT_DIR/local/channels/$CHANNEL/agent-home"
     echo "  exec:       ./channel.sh $CHANNEL exec"
     ;;
   down)
-    docker compose -f "$SCRIPT_DIR/docker-compose.yml" \
+    docker compose "${COMPOSE_FILES[@]}" \
       -p "sandbox-$CHANNEL" down
     ;;
   exec)
     docker exec -it -u claude "sandbox-agent-$CHANNEL" sh -lc 'exec "$(getent passwd claude | cut -d: -f7)"'
     ;;
   logs)
-    docker compose -f "$SCRIPT_DIR/docker-compose.yml" \
+    docker compose "${COMPOSE_FILES[@]}" \
       -p "sandbox-$CHANNEL" logs -f agent
     ;;
   allow)
