@@ -24,6 +24,7 @@ services:
       - https_proxy=http://gateway:3128
       - NO_PROXY=localhost,127.0.0.1
       - no_proxy=localhost,127.0.0.1
+      - SANDBOX_LABEL=${CHANNEL:-default}
     volumes:
       - ./local/channels/${CHANNEL:-default}/agent-home:/home/claude
       - ./local/channels/${CHANNEL:-default}/inbox:/inbox:ro

@@ -7,6 +7,14 @@ GATEWAY_IP="${GATEWAY_IP:-gateway}"
 GATEWAY_PORT="${GATEWAY_PORT:-3128}"
 PROXY_URL="http://${GATEWAY_IP}:${GATEWAY_PORT}"
 
+# Seed zsh config into bind-mounted home if missing
+if [ ! -f /home/claude/.oh-my-zsh/oh-my-zsh.sh ]; then
+    log "Seeding oh-my-zsh into home dir..."
+    rm -rf /home/claude/.oh-my-zsh /home/claude/.zshrc
+    cp -a /etc/skel/.oh-my-zsh /home/claude/.oh-my-zsh
+    cp -a /etc/skel/.zshrc /home/claude/.zshrc
+fi
+
 # Fix ownership (home dir is a bind mount)
 log "Fixing volume ownership..."
 chown -R claude:claude /home/claude 2>/dev/null || true
@@ -83,6 +91,12 @@ cleanup() {
     exit 0
 }
 trap cleanup SIGTERM SIGINT
+
+# PS1 prefix for agent
+SANDBOX_LABEL="${SANDBOX_LABEL:-agent}"
+sed -i '/# SANDBOX_PROMPT/d' /home/claude/.zshrc 2>/dev/null || true
+echo "PROMPT='%F{cyan}[${SANDBOX_LABEL}]%f '\$PROMPT # SANDBOX_PROMPT" >> /home/claude/.zshrc
+chown claude:claude /home/claude/.zshrc
 
 log "Agent ready."
 exec "$@"

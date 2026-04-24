@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openssh-server iproute2 \
     ca-certificates gnupg \
     ripgrep fd-find bat \
-    sudo locales \
+    sudo locales zsh \
     && rm -rf /var/lib/apt/lists/*
 
 # Node.js
@@ -42,15 +42,31 @@ RUN curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh
 # Claude Code
 RUN npm install -g @anthropic-ai/claude-code
 
+# Zsh + Oh My Zsh + autosuggestions (root)
+RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended \
+    && git clone https://github.com/zsh-users/zsh-autosuggestions /root/.oh-my-zsh/custom/plugins/zsh-autosuggestions \
+    && sed -i 's/plugins=(git)/plugins=(git zsh-autosuggestions)/' /root/.zshrc \
+    && chsh -s /usr/bin/zsh root
+
 # Symlinks for Ubuntu-renamed tools
 RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd \
     && ln -sf /usr/bin/batcat /usr/local/bin/bat
 
 # Sandbox user
-RUN useradd -m -s /bin/bash -G sudo claude \
+RUN useradd -m -s /usr/bin/zsh -G sudo claude \
     && echo "claude ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/claude \
     && chmod 440 /etc/sudoers.d/claude \
     && echo 'Defaults env_keep += "HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy"' >> /etc/sudoers.d/claude
+
+# Zsh + Oh My Zsh + autosuggestions (claude)
+RUN su claude -c 'sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended' \
+    && su claude -c 'git clone https://github.com/zsh-users/zsh-autosuggestions /home/claude/.oh-my-zsh/custom/plugins/zsh-autosuggestions' \
+    && su claude -c 'sed -i "s/plugins=(git)/plugins=(git zsh-autosuggestions)/" /home/claude/.zshrc'
+
+# Stash zsh config so entrypoint can seed bind-mounted home dirs
+RUN cp -a /home/claude/.oh-my-zsh /home/claude/.zshrc /etc/skel/ \
+    && mkdir -p /etc/skel-root \
+    && cp -a /root/.oh-my-zsh /root/.zshrc /etc/skel-root/
 
 # SSH server (key-only)
 RUN mkdir -p /run/sshd \
