@@ -1,0 +1,32 @@
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    container_name: sandbox-hub
+    environment:
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - http_proxy=
+      - https_proxy=
+      - NO_PROXY=
+      - no_proxy=
+    volumes:
+      - ./local/hub-home:/root
+      - ./local/channels:/channels
+    network_mode: host
+    working_dir: /root
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        git config --system --unset-all http.proxy 2>/dev/null || true
+        git config --system --unset-all https.proxy 2>/dev/null || true
+        rm -f /etc/apt/apt.conf.d/proxy.conf /etc/profile.d/proxy.sh
+        if [ ! -f /root/.oh-my-zsh/oh-my-zsh.sh ]; then
+          rm -rf /root/.oh-my-zsh /root/.zshrc
+          cp -a /etc/skel-root/.oh-my-zsh /root/.oh-my-zsh
+          cp -a /etc/skel-root/.zshrc /root/.zshrc
+        fi
+        grep -q 'SANDBOX_PROMPT' /root/.zshrc 2>/dev/null || echo "PROMPT='%F{yellow}[hub]%f '\$PROMPT # SANDBOX_PROMPT" >> /root/.zshrc
+        exec sleep infinity
+    restart: unless-stopped
