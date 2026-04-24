@@ -18,9 +18,11 @@ This sandbox is designed to prevent **accidental** network access and keep the a
 ## Quick start
 
 ```sh
-./channel.sh default up      # build images + start containers
-./channel.sh default exec    # shell into agent as claude user
-./channel.sh default down    # tear down
+./channel.sh default create   # build images (first run) + create & start containers
+./channel.sh default exec     # shell into agent as claude user
+./channel.sh default stop     # pause the channel (containers preserved)
+./channel.sh default start    # resume a stopped channel
+./channel.sh default delete   # remove containers (channel dir preserved)
 ```
 
 Inside the agent, run `claude` to start Claude Code.
@@ -48,17 +50,19 @@ local/channels/<ch>/
 Each channel is an isolated agent instance with its own containers, mounts, and egress policy.
 
 ```sh
-./channel.sh <name> up                  # create channel + start containers
-./channel.sh <name> exec                # interactive shell
-./channel.sh <name> down                # stop and remove containers
-./channel.sh <name> logs                # tail agent logs
-./channel.sh <name> allow .example.com  # add domain to allowlist
-./channel.sh <name> deny .example.com   # remove domain from allowlist
-./channel.sh <name> domains             # list allowed domains
-./channel.sh <name> refresh             # restart gateway after manual edits
+./channel.sh <name> create         # create channel + start containers (errors if it exists)
+./channel.sh <name> start          # start an existing stopped channel
+./channel.sh <name> stop           # stop running channel (container + writable layer preserved)
+./channel.sh <name> delete         # remove containers; channel dir preserved for reuse
+./channel.sh <name> delete --full  # also remove the channel dir
+./channel.sh <name> exec           # interactive shell
+./channel.sh <name> logs           # tail agent logs
+./channel.sh <name> reload-gateway # restart gateway after editing squid.conf / allowed_domains.txt
 ```
 
 Multiple channels can run simultaneously. Each gets its own compose project (`sandbox-<name>`).
+
+`stop`/`start` preserve the container's writable layer — runtime changes (apt installs, edits under `/etc`, etc.) survive. `delete` removes the container, discarding that layer; only bind-mounted state under `local/channels/<name>/` persists. A subsequent `create` reuses the channel dir (so auth, workspaces, allowlist, etc. carry over) but creates a fresh container from the image. Use `delete --full` to wipe the channel dir as well.
 
 ### Channel state
 
@@ -72,7 +76,7 @@ Runtime state lives under `local/channels/<name>/` (git-ignored):
 | `allowed_domains.txt` | Domain allowlist for this channel |
 | `agent-home/CLAUDE.md` | Instructions for the agent |
 
-All channel state is seeded from the top-level defaults on first `up`.
+All channel state is seeded from the top-level defaults on first `create`.
 
 ## Egress filtering
 
@@ -83,14 +87,13 @@ The default allowlist permits:
 - PyPI
 - apt repos (Ubuntu, Debian, NodeSource)
 
-GitHub is **not** allowed by default. Add it per-channel if needed:
+GitHub is **not** allowed by default. To change the allowlist, edit `local/channels/<name>/allowed_domains.txt` directly (one domain per line; leading `.` means "and all subdomains"), then:
 
 ```sh
-./channel.sh myproject allow .github.com
-./channel.sh myproject allow .githubusercontent.com
+./channel.sh <name> reload-gateway
 ```
 
-For bulk edits, modify `local/channels/<name>/allowed_domains.txt` directly and run `refresh`.
+`reload-gateway` restarts the gateway container so new entries take effect and removed entries' existing HTTPS tunnels are dropped.
 
 ## Agent image
 
@@ -98,7 +101,7 @@ Ubuntu 24.04 with: Node.js 22, Claude Code, Python 3, build-essential, git, gh, 
 
 Non-root `claude` user with passwordless sudo. SSH available (key-only) via the `SSH_AUTHORIZED_KEYS` environment variable.
 
-Deno, Go, Rust, etc. are not pre-installed — add them to `Dockerfile.agent` or install at runtime (installs to `/home/claude` persist; system packages don't survive `down`/`up`).
+Deno, Go, Rust, etc. are not pre-installed — add them to `Dockerfile.agent` or install at runtime. Installs into `/home/claude` always persist. System-level installs (e.g. `sudo apt install`) persist across `stop`/`start` but are lost on `delete` + `create` — bake long-term tooling into the image.
 
 ## Key files
 

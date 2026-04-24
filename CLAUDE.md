@@ -8,9 +8,10 @@ allowlist. No other services.
 ## Quick start
 
 ```sh
-./channel.sh default up           # builds images on first run
+./channel.sh default create       # build images (first run) + create & start
 ./channel.sh default exec         # shell into agent as claude user
-./channel.sh default down         # tear down
+./channel.sh default stop         # pause (containers preserved)
+./channel.sh default delete       # remove containers (channel dir preserved)
 ```
 
 ## Architecture
@@ -39,15 +40,20 @@ Each channel is an isolated agent instance with its own gateway, mounts, and
 egress policy. Each gets a separate compose project via `-p sandbox-<name>`.
 
 ```sh
-./channel.sh <name> up                  # create dirs + start containers
-./channel.sh <name> exec                # interactive shell (claude user)
-./channel.sh <name> down                # stop and remove containers
-./channel.sh <name> logs                # tail agent logs
-./channel.sh <name> allow .example.com  # add domain to allowlist (live)
-./channel.sh <name> deny .example.com   # remove domain from allowlist (live)
-./channel.sh <name> domains             # list allowed domains
-./channel.sh <name> refresh             # restart gateway after manual config edits
+./channel.sh <name> create         # create channel + start containers (errors if exists)
+./channel.sh <name> start          # start an existing stopped channel
+./channel.sh <name> stop           # stop running channel, preserving container state
+./channel.sh <name> delete         # remove containers; channel dir preserved
+./channel.sh <name> delete --full  # also remove the channel dir
+./channel.sh <name> exec           # interactive shell (claude user)
+./channel.sh <name> logs           # tail agent logs
+./channel.sh <name> reload-gateway # restart gateway after squid.conf / allowed_domains.txt edits
 ```
+
+`stop`/`start` preserve the container's writable layer. `delete` removes the
+container (writable layer is lost) but keeps `local/channels/<name>/` so a
+subsequent `create` reuses home, inbox, and allowlist. `delete --full` wipes
+the channel dir too.
 
 Runtime state lives under `local/channels/<name>/`:
 - `inbox/` — drop files here from the host; the agent sees them at `/inbox`
@@ -65,16 +71,15 @@ Multiple channels can run simultaneously.
 ## Egress filtering
 
 Each channel gets its own `squid.conf` and `allowed_domains.txt` under
-`local/channels/<name>/`, seeded from the top-level defaults on first `up`.
+`local/channels/<name>/`, seeded from the top-level defaults on first `create`.
 
-For quick changes use `allow`/`deny` subcommands. For bulk edits, modify
-`local/channels/<name>/allowed_domains.txt` directly and run `refresh`.
-`allow` reloads squid in-place; `deny` and `refresh` restart the gateway
-container to ensure existing HTTPS tunnels are dropped.
+To change the allowlist, edit `local/channels/<name>/allowed_domains.txt`
+directly (one domain per line; leading `.` = "and subdomains") and run
+`./channel.sh <name> reload-gateway`. The gateway is restarted so added
+entries apply and removed entries' existing HTTPS tunnels are dropped.
 
 Default allowlist covers: Anthropic/Claude API + auth, npm registry, PyPI, and
-apt repos (Ubuntu, Debian, NodeSource). GitHub is not allowed by default — add
-per-channel with `allow` if a package dependency requires it.
+apt repos (Ubuntu, Debian, NodeSource). GitHub is not allowed by default.
 
 ## Agent image contents
 
@@ -96,5 +101,5 @@ No Go or Rust — install as needed.
 | `agent-CLAUDE.md`      | Default CLAUDE.md for agents (seeded into new channels) |
 | `entrypoint-agent.sh`  | Proxy env, SSH setup, volume ownership             |
 | `entrypoint-gateway.sh`| Squid init, log tailing, signal handling           |
-| `channel.sh`           | CLI: up/down/exec/logs/allow/deny/domains/refresh  |
+| `channel.sh`           | CLI: create/start/stop/delete/exec/logs/reload-gateway |
 | `local/`               | Git-ignored; all runtime channel state lives here  |

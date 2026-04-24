@@ -1,5 +1,5 @@
 <!-- TEMPLATE: This is the host-side template. It is copied into each channel
-     as agent-home/CLAUDE.md (without this header) on first `channel.sh <name> up`.
+     as agent-home/CLAUDE.md (without this header) on first `channel.sh <name> create`.
      Edit this file to change defaults for new channels. -->
 
 # Sandbox Agent
@@ -24,10 +24,11 @@ via environment variables (HTTP_PROXY, HTTPS_PROXY) which are already set.
 
 If a request fails with a connection error or 403, the domain is likely not on
 the allowlist. Do not retry — tell the operator which domain you need and ask
-them to allow it from the host:
+them to add it from the host by editing
+`local/channels/<channel>/allowed_domains.txt` and running:
 
 ```
-./channel.sh <channel> allow <domain>
+./channel.sh <channel> reload-gateway
 ```
 
 ## Filesystem
