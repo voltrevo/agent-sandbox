@@ -110,9 +110,17 @@ case "$ACTION" in
 
     if [ "$full" = yes ]; then
         rm -rf "$CHANNEL_DIR"
-        echo "Channel '$CHANNEL' deleted (channel dir removed)."
+        if [ "$had_containers" = yes ]; then
+            echo "Channel '$CHANNEL' deleted (channel dir removed)."
+        else
+            echo "Channel dir for '$CHANNEL' removed (no containers existed)."
+        fi
     else
-        echo "Channel '$CHANNEL' deleted."
+        if [ "$had_containers" = yes ]; then
+            echo "Channel '$CHANNEL' deleted."
+        else
+            echo "No containers for '$CHANNEL' — nothing to delete."
+        fi
         if [ "$had_dir" = yes ]; then
             echo "Channel dir preserved at $CHANNEL_DIR"
             echo "Create '$CHANNEL' again to reuse its home/config. Use --full to remove it."
